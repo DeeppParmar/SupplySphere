@@ -1,101 +1,151 @@
 import { chromium } from "@playwright/test";
+import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
 
 const outDir = process.argv[2] || ".";
 const pdfPath = path.join(outDir, "SupplySphere_Submission_Evidence.pdf");
 
+const readLog = (p) => {
+  try {
+    return fs.readFileSync(p, "utf8").trim();
+  } catch {
+    return "(log not found)";
+  }
+};
+
+const esc = (s) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const vitestLog = esc(readLog("evidence/vitest.log"));
+const pytestLog = esc(readLog("evidence/pytest.log"));
+const backupLog = esc(readLog("evidence/backup.log"));
+const playwrightLog = esc(readLog("evidence/playwright.log"));
+const trackedFiles = execSync("git ls-files", { encoding: "utf8" }).trim();
+const trackedCount = trackedFiles.split(/\r?\n/).filter(Boolean).length;
+
+const shots = [
+  { file: "01_login_role_directory.png", title: "01 — Role Directory & Server-Enforced Sign-In" },
+  { file: "02_finance_billing_approvals.png", title: "02 — Finance Billing & High-Value PO Approvals" },
+  { file: "03_finance_payment_and_invoice_confirmed.png", title: "03 — Verified Payment Reference & Customer Invoice" },
+  { file: "04_overview_stock_health_chart.png", title: "04 — Overview KPIs & Inventory Health Chart" },
+  { file: "05_mrp_planner_and_supplier_analytics.png", title: "05 — Python FastAPI MRP Planner & Supplier Ranking" },
+  { file: "06_procurement_orders_and_csv.png", title: "06 — Procurement Limit Enforcement & CSV/EDI Import" },
+  { file: "07_warehouse_dispatch_and_truck.png", title: "07 — Warehouse Dispatch, Truck Assignment & Stock Ledger" },
+  { file: "08_production_work_orders_and_boms.png", title: "08 — Production Work Orders, BOMs & Reservations" },
+  { file: "09_quality_inspections.png", title: "09 — Quality Assurance Queue & Batch Disposition" },
+].map((s) => {
+  const full = path.join("evidence", "screenshots", s.file);
+  const b64 = fs.existsSync(full) ? fs.readFileSync(full).toString("base64") : "";
+  return { ...s, dataUri: b64 ? `data:image/png;base64,${b64}` : "" };
+});
+
+const shotPairs = [];
+for (let i = 0; i < shots.length; i += 2) {
+  shotPairs.push(shots.slice(i, i + 2));
+}
+
 const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <style>
-  @page { size: A4; margin: 18mm 16mm; }
-  body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #171717; font-size: 10.5pt; line-height: 1.5; }
-  h1 { font-size: 20pt; font-weight: 600; margin: 0 0 4px 0; letter-spacing: -0.02em; }
-  h2 { font-size: 13pt; font-weight: 600; margin: 22px 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid #e5e5e5; color: #0f766e; }
-  p { margin: 0 0 8px 0; color: #404040; }
-  .meta { font-size: 9pt; color: #737373; margin-bottom: 16px; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0 18px 0; }
-  .card { border: 1px solid #e5e5e5; border-radius: 8px; padding: 10px 12px; background: #fafafa; }
-  .card .k { font-size: 8pt; color: #737373; }
-  .card .v { font-size: 14pt; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  table { width: 100%; border-collapse: collapse; margin: 10px 0 14px 0; font-size: 9pt; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
-  th { font-weight: 600; color: #525252; background: #f5f5f5; }
-  code { font-family: "JetBrains Mono", Consolas, monospace; font-size: 8.5pt; background: #f4f4f5; padding: 1px 4px; border-radius: 4px; }
-  .ok { color: #0f766e; font-weight: 600; }
+  @page { size: A4; margin: 14mm 14mm; }
+  body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #171717; font-size: 9pt; line-height: 1.45; }
+  h1 { font-size: 18pt; font-weight: 600; margin: 0 0 3px 0; letter-spacing: -0.02em; color: #0f766e; }
+  h2 { font-size: 11.5pt; font-weight: 600; margin: 14px 0 6px 0; padding-bottom: 3px; border-bottom: 1px solid #e5e5e5; color: #171717; }
+  h3 { font-size: 9.5pt; font-weight: 600; margin: 10px 0 4px 0; color: #171717; }
+  .subtitle { font-size: 8.5pt; color: #525252; margin-bottom: 10px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .box { border: 1px solid #e5e5e5; border-radius: 6px; padding: 8px 10px; background: #fafafa; font-size: 8pt; }
+  .box strong { display: block; margin-bottom: 3px; color: #171717; font-size: 8.5pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px 0; font-size: 7.8pt; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
+  th { font-weight: 600; color: #525252; background: #f4f4f5; }
+  pre { background: #171717; color: #e5e5e5; padding: 8px 10px; border-radius: 6px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 7pt; line-height: 1.35; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px 0; }
+  .files-pre { columns: 2; column-gap: 16px; font-size: 6.8pt; }
   .page-break { page-break-before: always; }
+  .shot-block { margin-bottom: 14px; border: 1px solid #e5e5e5; border-radius: 8px; padding: 8px; background: #fafafa; }
+  .shot-title { font-size: 9pt; font-weight: 600; color: #0f766e; margin-bottom: 6px; }
+  .shot-block img { width: 100%; border-radius: 5px; border: 1px solid #d4d4d8; display: block; }
 </style>
 </head>
 <body>
-  <h1>SupplySphere — Project 15 Submission & Assessment Evidence</h1>
-  <div class="meta">Procurement, Warehouse, Production Planning, Quality & Billing Platform · Serverless Vercel + Supabase PostgreSQL</div>
+  <h1>SupplySphere — Project 15 Submission Evidence</h1>
+  <div class="subtitle">Procurement, Warehouse, Production Planning, Quality &amp; Billing Platform · Vercel Serverless + Supabase PostgreSQL 17 · Generated ${new Date().toISOString()}</div>
 
-  <div class="grid">
-    <div class="card"><div class="k">Assessments</div><div class="v">15 / 15</div></div>
-    <div class="card"><div class="k">Role Scopes</div><div class="v">6 Distinct</div></div>
-    <div class="card"><div class="k">DB Tables + RLS</div><div class="v">22 Tables</div></div>
-    <div class="card"><div class="k">Automated Tests</div><div class="v">11 / 11 Pass</div></div>
+  <div class="two-col">
+    <div class="box">
+      <strong>Repository &amp; Deployment</strong>
+      GitHub: https://github.com/DeeppParmar/SupplySphere<br/>
+      Live Vercel URL: https://supplysphere-pi.vercel.app/<br/>
+      Supabase Project ID: vrmridnndsvwzkpgmrjq (ap-south-1, Postgres 17)
+    </div>
+    <div class="box">
+      <strong>Distinct Role Workspaces (6 Roles)</strong>
+      Finance Officer (Billing &amp; Approvals &gt; $25k) · Procurement Officer (POs &le; $25k)<br/>
+      Production Planner (BOMs &amp; Work Orders) · Warehouse Operator (Receipts &amp; Trucks)<br/>
+      Quality Inspector (QC Holds &amp; Release) · Supplier Portal (Own POs &amp; Invoices)
+    </div>
   </div>
 
-  <h2>1. Executive Architecture & Vercel Serverless Deployment</h2>
-  <p>SupplySphere is deployed as a unified serverless architecture on <strong>Vercel</strong> backed by <strong>Supabase PostgreSQL</strong> (project <code>vrmridnndsvwzkpgmrjq</code>):</p>
-  <ul>
-    <li><strong>Frontend & Core Business API</strong>: Next.js 15 App Router (<code>src/app/</code>) with TypeScript, TanStack Query, Zod validation, and HTTP-only HMAC-SHA256 session cookies backed by revocable <code>sessions</code> rows.</li>
-    <li><strong>Python MRP & Analytics Service</strong>: FastAPI + Pydantic (<code>api/py/index.py</code>) configured in <code>vercel.json</code> under <code>@vercel/python@4.5.0</code> at <code>/api/py/*</code>, plus Docker entrypoint in <code>services/analytics-py/</code>.</li>
-    <li><strong>PostgreSQL Concurrency & Security</strong>: Row-Level Security (RLS) enabled on all 22 tables; atomic <code>PL/pgSQL</code> RPCs (<code>rpc_reserve_work_order</code>, <code>rpc_receive_goods</code>, <code>rpc_consume_and_produce_wo</code>, <code>rpc_adjust_stock</code>) use <code>SELECT ... FOR UPDATE</code> to prevent over-allocation.</li>
-  </ul>
-
-  <h2>2. Role Hierarchy, Scopes & Approval Limits</h2>
+  <h2>Assessments A01–A15 Compliance Summary</h2>
   <table>
     <thead>
-      <tr><th>Tier</th><th>Role</th><th>Scope Boundary</th><th>Approval Limit</th><th>Default Workspace</th></tr>
+      <tr><th style="width:36px">ID</th><th style="width:170px">Assessment</th><th>Verified Evidence</th></tr>
     </thead>
     <tbody>
-      <tr><td>Tier 1</td><td><code>finance_officer</code></td><td>All plants · Executive approvals &gt; $25k, Billing, Audit</td><td>$500,000</td><td>Billing &amp; approvals</td></tr>
-      <tr><td>Tier 2</td><td><code>procurement_officer</code></td><td>All plants · Suppliers, POs, CSV/EDI, MRP</td><td>$25,000</td><td>Procurement</td></tr>
-      <tr><td>Tier 2</td><td><code>production_planner</code></td><td>Assigned plant (<code>WH-PUNE-01</code>) · BOMs, Work Orders</td><td>$10,000</td><td>Production &amp; BOMs</td></tr>
-      <tr><td>Tier 3</td><td><code>warehouse_operator</code></td><td>Assigned warehouse (<code>WH-PUNE-01</code>) · Receipts, Trucks</td><td>$2,500</td><td>Warehouse &amp; dispatch</td></tr>
-      <tr><td>Tier 3</td><td><code>quality_inspector</code></td><td>Assigned plant (<code>WH-PUNE-01</code>) · QC Holds &amp; Release</td><td>$0</td><td>Quality assurance</td></tr>
-      <tr><td>Tier 4</td><td><code>supplier</code></td><td>Strictly scoped to own <code>supplier_id</code></td><td>$0</td><td>Supplier portal</td></tr>
+      <tr><td>A01</td><td>Manufacturing frontend</td><td>6 role-tailored Next.js workspaces, StockHealthChart, SectionHelp &amp; ConfirmModal</td></tr>
+      <tr><td>A02</td><td>Manufacturing backend APIs</td><td>17 Next.js App Router REST APIs with Zod validation, request IDs &amp; error envelopes</td></tr>
+      <tr><td>A03</td><td>Supply chain database</td><td>22 tables, FK constraints, 8 indexes, 4 atomic PL/pgSQL RPCs on Supabase &amp; PGlite</td></tr>
+      <tr><td>A04</td><td>Industrial authorization</td><td>Tiered RBAC, warehouse/supplier isolation, PO approval limits, audit_logs</td></tr>
+      <tr><td>A05</td><td>Python MRP and planning</td><td>FastAPI /api/py/mrp/plan (BOM explosion, shortages, capacity &amp; assumptions)</td></tr>
+      <tr><td>A06</td><td>FastAPI operations analytics</td><td>FastAPI /api/py/analytics/operations (supplier score, aging, yield, fulfillment)</td></tr>
+      <tr><td>A07</td><td>Production workflow engine</td><td>BOM validation, FIFO FOR UPDATE reservation, consumption, output &amp; QC hold</td></tr>
+      <tr><td>A08</td><td>Supply chain integrations</td><td>Barcode/QR lookup, EDI-846 CSV export, validated CSV import, HMAC webhook</td></tr>
+      <tr><td>A09</td><td>Docker manufacturing stack</td><td>Dockerfile.web, Dockerfile.py, docker-compose.yml (PG, Redis, API, UI)</td></tr>
+      <tr><td>A10</td><td>Git domain governance</td><td>CODEOWNERS, docs/DOMAIN_GOVERNANCE.md, numbered migrations</td></tr>
+      <tr><td>A11</td><td>Manufacturing CI/CD</td><td>.github/workflows/ci.yml (typecheck, Vitest, Pytest, build, RLS/secret checks)</td></tr>
+      <tr><td>A12</td><td>Inventory &amp; production testing</td><td>Vitest RBAC + atomic RPC concurrency tests (6/6) &amp; Pytest MRP tests (4/4)</td></tr>
+      <tr><td>A13</td><td>Manufacturing API docs</td><td>docs/openapi.yaml, /docs UI, docs/SupplySphere.postman_collection.json</td></tr>
+      <tr><td>A14</td><td>Manufacturing deployment</td><td>Vercel serverless (vercel.json) + Supabase RLS + backup/restore scripts</td></tr>
+      <tr><td>A15</td><td>Manufacturing incident sim</td><td>6-scenario incident simulator + Capstone competing work order lock test</td></tr>
     </tbody>
   </table>
+
+  <h2>Verified Test &amp; Backup/Restore Logs</h2>
+  <h3>1. Vitest RBAC, Concurrency &amp; Atomic RPC Suite</h3>
+  <pre>${vitestLog}</pre>
 
   <div class="page-break"></div>
+  <h3>2. Python FastAPI MRP &amp; Operations Analytics Suite</h3>
+  <pre>${pytestLog}</pre>
 
-  <h2>3. Mandatory 15-Assessment Verification Matrix</h2>
-  <table>
-    <thead>
-      <tr><th>#</th><th>Assessment</th><th>Implementation &amp; Evidence</th><th>Status</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>01</td><td>Manufacturing frontend</td><td>Role-tailored Next.js workspaces, clean graph layout, confirmation modals</td><td class="ok">Verified</td></tr>
-      <tr><td>02</td><td>Manufacturing backend APIs</td><td>17 REST route handlers with Zod validation &amp; structured <code>requestId</code> envelope</td><td class="ok">Verified</td></tr>
-      <tr><td>03</td><td>Supply chain database</td><td>22 tables, FK constraints, 8 indexes, 4 atomic <code>PL/pgSQL</code> RPCs</td><td class="ok">Verified</td></tr>
-      <tr><td>04</td><td>Industrial authorization</td><td>Server-side RBAC, warehouse/supplier isolation, PO approval limits, audit logs</td><td class="ok">Verified</td></tr>
-      <tr><td>05</td><td>Python MRP and planning</td><td>FastAPI <code>/api/py/mrp/plan</code> BOM explosion, shortages, capacity &amp; assumptions</td><td class="ok">Verified</td></tr>
-      <tr><td>06</td><td>FastAPI operations analytics</td><td>FastAPI <code>/api/py/analytics/operations</code> supplier scoring, aging, yield, uptime</td><td class="ok">Verified</td></tr>
-      <tr><td>07</td><td>Production workflow engine</td><td>BOM validation, FIFO <code>FOR UPDATE</code> reservation, issue, output receipt, QC hold</td><td class="ok">Verified</td></tr>
-      <tr><td>08</td><td>Supply chain integrations</td><td>Barcode/QR lookup, EDI-846 CSV export, validated CSV import, HMAC webhook</td><td class="ok">Verified</td></tr>
-      <tr><td>09</td><td>Docker manufacturing stack</td><td><code>Dockerfile.web</code>, <code>Dockerfile.py</code>, <code>docker-compose.yml</code> (PG, Redis, API, UI)</td><td class="ok">Verified</td></tr>
-      <tr><td>10</td><td>Git domain governance</td><td><code>CODEOWNERS</code> + <code>docs/DOMAIN_GOVERNANCE.md</code> branch &amp; migration rules</td><td class="ok">Verified</td></tr>
-      <tr><td>11</td><td>Manufacturing CI/CD</td><td><code>.github/workflows/ci.yml</code> (typecheck, Vitest, Pytest, build, RLS/secret checks)</td><td class="ok">Verified</td></tr>
-      <tr><td>12</td><td>Inventory &amp; production testing</td><td>Vitest RBAC + atomic RPC concurrency tests (6/6) &amp; Pytest MRP tests (4/4)</td><td class="ok">Verified</td></tr>
-      <tr><td>13</td><td>Manufacturing API docs</td><td><code>docs/openapi.yaml</code>, <code>/docs</code> UI, <code>docs/SupplySphere.postman_collection.json</code></td><td class="ok">Verified</td></tr>
-      <tr><td>14</td><td>Manufacturing deployment</td><td>Vercel serverless <code>vercel.json</code>, Supabase RLS, <code>scripts/backup.sh</code> &amp; <code>restore.sh</code></td><td class="ok">Verified</td></tr>
-      <tr><td>15</td><td>Manufacturing incident sim</td><td>Interactive Incident Drill + Capstone competing work order lock verification</td><td class="ok">Verified</td></tr>
-    </tbody>
-  </table>
+  <h3>3. Playwright End-to-End Walkthrough &amp; Backup/Restore Check</h3>
+  <pre>${playwrightLog}
 
-  <h2>4. Vercel Environment Setup</h2>
-  <p>Configure the following environment variables in Vercel Project Settings before deploying:</p>
-  <ul>
-    <li><code>NEXT_PUBLIC_SUPABASE_URL</code> = <code>https://vrmridnndsvwzkpgmrjq.supabase.co</code></li>
-    <li><code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> = Supabase project anon key</li>
-    <li><code>DATABASE_URL</code> = Supabase PostgreSQL connection string (Transaction/Session pooler)</li>
-    <li><code>AUTH_SECRET</code> = 32-byte random hex secret for session JWT signing</li>
-  </ul>
+${backupLog}</pre>
+
+  <h3>Tracked Source Files (${trackedCount} files)</h3>
+  <pre class="files-pre">${esc(trackedFiles)}</pre>
+
+  ${shotPairs
+    .map(
+      (pair) => `
+    <div class="page-break"></div>
+    <h2>End-to-End Frontend Screenshots</h2>
+    ${pair
+      .map(
+        (s) => `
+      <div class="shot-block">
+        <div class="shot-title">${s.title}</div>
+        ${s.dataUri ? `<img src="${s.dataUri}" alt="${s.title}" />` : "<p>Screenshot missing</p>"}
+      </div>`
+      )
+      .join("")}
+  `
+    )
+    .join("")}
 </body>
 </html>`;
 
