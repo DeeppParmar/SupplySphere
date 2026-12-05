@@ -5,15 +5,15 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   timeout: 90_000,
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: "http://localhost:3000",
     headless: true,
     viewport: { width: 1440, height: 900 },
     video: "on",
   },
   webServer: {
     command: "npm run start",
-    url: "http://127.0.0.1:3000/api/health",
-    reuseExistingServer: true,
+    url: "http://localhost:3000/api/health",
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

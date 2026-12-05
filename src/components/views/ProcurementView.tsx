@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Lock, Plus, Upload } from "lucide-react";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { SectionHelp } from "@/components/SectionHelp";
 
 interface PoRow {
   id: string;
@@ -161,7 +162,14 @@ export function ProcurementView({ approvalLimit }: { approvalLimit: number }) {
         <div className="lg:col-span-8 rounded-xl border border-neutral-900/[0.08] bg-white p-6">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-medium text-[#171717]">Purchase orders</h2>
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-base font-medium text-[#171717]">Purchase orders</h2>
+                <SectionHelp
+                  title="Procurement approvals"
+                  what="Create supplier replenishment orders and approve orders up to your role limit."
+                  why="Orders above $25,000 automatically lock and escalate to the Finance Officer."
+                />
+              </div>
               <p className="mt-0.5 text-sm text-[#525252]">
                 Your approval limit is <span className="font-mono">${approvalLimit.toLocaleString()}</span>. Higher orders escalate to Finance
               </p>

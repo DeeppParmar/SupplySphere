@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PackageCheck, QrCode, Truck } from "lucide-react";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { SectionHelp } from "@/components/SectionHelp";
 
 interface DispatchRow {
   id: string;
@@ -41,8 +42,9 @@ export function WarehouseView() {
   const qc = useQueryClient();
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  // Truck assignment modal state
+  // Truck assignment & dispatch confirmation modal state
   const [assignTarget, setAssignTarget] = useState<DispatchRow | null>(null);
+  const [dispatchConfirmTarget, setDispatchConfirmTarget] = useState<DispatchRow | null>(null);
   const [selectedTruck, setSelectedTruck] = useState(TRUCK_FLEET[0].truck_id);
   const [carrier, setCarrier] = useState(TRUCK_FLEET[0].carrier);
   const [driverName, setDriverName] = useState(TRUCK_FLEET[0].driver_name);
@@ -70,6 +72,7 @@ export function WarehouseView() {
   const { data: invData } = useQuery<{
     batches: BatchRow[];
     bins: Array<{ id: string; code: string; zone: string }>;
+    ledger: Array<{ id: string; sku: string; batch_number: string | null; movement_type: string; qty_delta: string; reason: string; performed_by_name: string }>;
   }>({
     queryKey: ["inventory"],
     queryFn: async () => (await (await fetch("/api/inventory")).json()).data,
@@ -107,6 +110,7 @@ export function WarehouseView() {
     },
     onSuccess: (data, vars) => {
       setAssignTarget(null);
+      setDispatchConfirmTarget(null);
       setFeedback({
         type: "ok",
         text:
@@ -120,6 +124,7 @@ export function WarehouseView() {
     },
     onError: (err: Error) => {
       setAssignTarget(null);
+      setDispatchConfirmTarget(null);
       setFeedback({ type: "err", text: err.message });
     },
   });
@@ -217,7 +222,14 @@ export function WarehouseView() {
       <div className="rounded-xl border border-neutral-900/[0.08] bg-white p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium text-[#171717]">Outbound dispatches & truck assignment</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-base font-medium text-[#171717]">Outbound dispatches & truck assignment</h2>
+              <SectionHelp
+                title="Outbound dispatches"
+                what="Assign a carrier, truck, and driver to ready shipments, then confirm departure."
+                why="Prevents unverified trucks from leaving and deducts finished stock atomically."
+              />
+            </div>
             <p className="mt-0.5 text-sm text-[#525252]">
               Assign a truck and driver, then dispatch finished goods from the warehouse
             </p>
@@ -279,7 +291,7 @@ export function WarehouseView() {
                         <button
                           type="button"
                           disabled={!d.truck_id || dispatchAction.isPending}
-                          onClick={() => dispatchAction.mutate({ id: d.id, action: "dispatch" })}
+                          onClick={() => setDispatchConfirmTarget(d)}
                           className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0f766e] px-3 text-xs font-medium text-white hover:bg-[#115e59] disabled:opacity-40"
                         >
                           Mark dispatched
@@ -449,6 +461,82 @@ export function WarehouseView() {
           </form>
         </div>
       </div>
+
+      {/* Batch Traceability & Stock Ledger */}
+      <div className="rounded-xl border border-neutral-900/[0.08] bg-white p-6">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-base font-medium text-[#171717]">Batch traceability & stock ledger</h2>
+          <SectionHelp
+            title="Stock ledger"
+            what="Shows live on-hand vs reserved batch quantities and recent inventory movements."
+            why="Every receipt, issue, dispatch, and adjustment is recorded for full auditability."
+          />
+        </div>
+        <div className="mt-4 grid gap-6 lg:grid-cols-2">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-neutral-900/[0.08] text-[#737373]">
+                  <th className="py-2 pr-3 font-medium">Batch</th>
+                  <th className="py-2 pr-3 font-medium">SKU</th>
+                  <th className="py-2 pr-3 font-medium text-right">Free / On hand</th>
+                  <th className="py-2 font-medium">QC</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-900/[0.06]">
+                {(invData?.batches ?? []).slice(0, 8).map((b) => (
+                  <tr key={b.id}>
+                    <td className="py-2 pr-3 font-mono text-[#171717]">{b.batch_number}</td>
+                    <td className="py-2 pr-3 font-mono text-[#525252]">{b.sku}</td>
+                    <td className="py-2 pr-3 text-right font-mono tabular-nums">
+                      {Number(b.on_hand_qty) - Number(b.reserved_qty)} / {b.on_hand_qty} {b.base_uom}
+                    </td>
+                    <td className="py-2">
+                      <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] text-[#525252]">
+                        {b.quality_status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="space-y-2 max-h-56 overflow-y-auto">
+            {(invData?.ledger ?? []).length === 0 ? (
+              <div className="rounded-lg bg-neutral-50 p-3 text-xs text-[#737373]">
+                No ledger movements recorded in this session yet
+              </div>
+            ) : (
+              (invData?.ledger ?? []).slice(0, 8).map((l) => (
+                <div key={l.id} className="flex items-center justify-between rounded-lg border border-neutral-900/[0.06] px-3 py-2 text-xs">
+                  <div>
+                    <span className="font-mono font-medium text-[#171717]">{l.sku}</span>
+                    <span className="ml-2 text-[#525252]">{l.movement_type}</span>
+                    <div className="text-[11px] text-[#737373]">{l.reason}</div>
+                  </div>
+                  <span className={`font-mono tabular-nums ${Number(l.qty_delta) < 0 ? "text-[#dc2626]" : "text-[#0f766e]"}`}>
+                    {Number(l.qty_delta) > 0 ? `+${l.qty_delta}` : l.qty_delta}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Confirm Dispatch Modal */}
+      <ConfirmModal
+        open={Boolean(dispatchConfirmTarget)}
+        title={`Confirm dispatch for ${dispatchConfirmTarget?.dispatch_number}`}
+        description={`Ship order to ${dispatchConfirmTarget?.customer_name} via ${dispatchConfirmTarget?.truck_id} (${dispatchConfirmTarget?.driver_name}). This deducts inventory from your warehouse.`}
+        confirmLabel="Confirm dispatch"
+        busy={dispatchAction.isPending}
+        onCancel={() => setDispatchConfirmTarget(null)}
+        onConfirm={() =>
+          dispatchConfirmTarget &&
+          dispatchAction.mutate({ id: dispatchConfirmTarget.id, action: "dispatch" })
+        }
+      />
 
       {/* Assign Truck Modal */}
       <ConfirmModal

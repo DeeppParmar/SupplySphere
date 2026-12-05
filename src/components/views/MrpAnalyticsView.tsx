@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Calculator } from "lucide-react";
+import { SectionHelp } from "@/components/SectionHelp";
 
 interface MrpResult {
   engine: string;
@@ -105,6 +106,11 @@ export function MrpAnalyticsView() {
           <div className="flex items-center gap-2">
             <Calculator className="h-4 w-4 text-[#0f766e]" strokeWidth={1.5} />
             <h2 className="text-base font-medium text-[#171717]">MRP shortage & capacity planner</h2>
+            <SectionHelp
+              title="MRP & capacity planner"
+              what="Calculates raw material shortages, lead times, and line capacity for a target build."
+              why="Powered by Python FastAPI so planners can spot shortages before releasing work orders."
+            />
           </div>
           <p className="mt-0.5 text-sm text-[#525252]">
             Explodes BOM requirements against unreserved stock and open purchase orders

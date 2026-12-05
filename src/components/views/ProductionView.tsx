@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Play, Plus, CheckCircle2 } from "lucide-react";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { SectionHelp } from "@/components/SectionHelp";
 
 interface WorkOrderRow {
   id: string;
@@ -23,6 +24,7 @@ export function ProductionView() {
   const qc = useQueryClient();
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [completeTarget, setCompleteTarget] = useState<WorkOrderRow | null>(null);
+  const [reserveTarget, setReserveTarget] = useState<WorkOrderRow | null>(null);
   const [producedQty, setProducedQty] = useState("20");
   const [scrapQty, setScrapQty] = useState("0");
 
@@ -90,6 +92,7 @@ export function ProductionView() {
     },
     onSuccess: (_data, vars) => {
       setCompleteTarget(null);
+      setReserveTarget(null);
       setFeedback({ type: "ok", text: `Work order updated (${vars.action})` });
       qc.invalidateQueries({ queryKey: ["work-orders"] });
       qc.invalidateQueries({ queryKey: ["inventory"] });
@@ -97,6 +100,7 @@ export function ProductionView() {
     },
     onError: (err: Error) => {
       setCompleteTarget(null);
+      setReserveTarget(null);
       setFeedback({ type: "err", text: err.message });
     },
   });
@@ -117,7 +121,14 @@ export function ProductionView() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8 rounded-xl border border-neutral-900/[0.08] bg-white p-6">
-          <h2 className="text-base font-medium text-[#171717]">Production work orders</h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-base font-medium text-[#171717]">Production work orders</h2>
+            <SectionHelp
+              title="Work orders & reservations"
+              what="Lock raw materials for a build, run production, and record finished output."
+              why="Row-level FIFO locking stops two work orders from claiming the same stock."
+            />
+          </div>
           <p className="mt-0.5 text-sm text-[#525252]">
             Reserve materials atomically with FIFO batch locking, start runs, and record finished output
           </p>
@@ -145,6 +156,15 @@ export function ProductionView() {
                       <div className="font-mono text-xs text-[#737373]">
                         {w.finished_sku} · BOM {w.bom_version}
                       </div>
+                      {w.reservations.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {w.reservations.map((r) => (
+                            <span key={r.id} className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] text-[#525252]">
+                              {r.sku}: {r.reserved_qty} ({r.batch_number})
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#171717]">
                       {w.produced_qty} / {w.target_qty}
@@ -158,7 +178,7 @@ export function ProductionView() {
                       {w.status === "draft" && (
                         <button
                           type="button"
-                          onClick={() => woAction.mutate({ id: w.id, action: "reserve" })}
+                          onClick={() => setReserveTarget(w)}
                           className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0f766e] px-3 text-xs font-medium text-white hover:bg-[#115e59]"
                         >
                           <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -291,6 +311,16 @@ export function ProductionView() {
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        open={Boolean(reserveTarget)}
+        title={`Reserve materials for ${reserveTarget?.wo_number}`}
+        description={`Atomically lock BOM components (FIFO from passed batches) for ${reserveTarget?.target_qty} units of ${reserveTarget?.finished_sku}.`}
+        confirmLabel="Confirm reservation"
+        busy={woAction.isPending}
+        onCancel={() => setReserveTarget(null)}
+        onConfirm={() => reserveTarget && woAction.mutate({ id: reserveTarget.id, action: "reserve" })}
+      />
 
       <ConfirmModal
         open={Boolean(completeTarget)}

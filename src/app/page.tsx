@@ -43,7 +43,14 @@ export default function HomePage() {
   }
 
   if (!user) {
-    return <LoginScreen onSuccess={() => qc.invalidateQueries({ queryKey: ["me"] })} />;
+    return (
+      <LoginScreen
+        onSuccess={(loggedInUser) => {
+          qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+          qc.setQueryData(["me"], loggedInUser as MeUser);
+        }}
+      />
+    );
   }
 
   return <AppShell user={user} onLogout={handleLogout} />;

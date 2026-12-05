@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, PauseCircle, XCircle } from "lucide-react";
+import { ConfirmModal } from "@/components/ConfirmModal";
+import { SectionHelp } from "@/components/SectionHelp";
 
 interface InspectionRow {
   id: string;
@@ -23,6 +25,7 @@ export function QualityView() {
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [defectCode, setDefectCode] = useState("TORQUE_DRIFT");
   const [notes, setNotes] = useState("");
+  const [holdTarget, setHoldTarget] = useState<{ row: InspectionRow; result: "hold" | "failed" } | null>(null);
 
   const { data: inspections = [] } = useQuery<InspectionRow[]>({
     queryKey: ["quality"],
@@ -46,6 +49,7 @@ export function QualityView() {
       return json.data;
     },
     onSuccess: (data) => {
+      setHoldTarget(null);
       setFeedback({ type: "ok", text: `Inspection ${data.inspection_number} updated to '${data.result}'` });
       setNotes("");
       qc.invalidateQueries({ queryKey: ["quality"] });
@@ -72,7 +76,14 @@ export function QualityView() {
       <div className="rounded-xl border border-neutral-900/[0.08] bg-white p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium text-[#171717]">Quality inspection queue</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-base font-medium text-[#171717]">Quality inspection queue</h2>
+              <SectionHelp
+                title="Quality assurance"
+                what="Inspect incoming materials and finished goods before releasing them for use."
+                why="Batches on hold or failed are blocked from production and customer dispatch."
+              />
+            </div>
             <p className="mt-0.5 text-sm text-[#525252]">
               Only passed batches can be reserved for production or dispatched to customers
             </p>
@@ -148,7 +159,7 @@ export function QualityView() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => decide.mutate({ inspection_id: q.id, result: "hold" })}
+                      onClick={() => setHoldTarget({ row: q, result: "hold" })}
                       className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-900/15 bg-white px-2.5 text-xs font-medium text-[#171717] hover:bg-neutral-50"
                     >
                       <PauseCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -156,7 +167,7 @@ export function QualityView() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => decide.mutate({ inspection_id: q.id, result: "failed" })}
+                      onClick={() => setHoldTarget({ row: q, result: "failed" })}
                       className="inline-flex h-8 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 text-xs font-medium text-[#dc2626] hover:bg-red-50"
                     >
                       <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -169,6 +180,18 @@ export function QualityView() {
           </table>
         </div>
       </div>
+      <ConfirmModal
+        open={Boolean(holdTarget)}
+        title={`Mark ${holdTarget?.row.batch_number} as ${holdTarget?.result}`}
+        description={`Quarantine ${holdTarget?.row.sku} (${holdTarget?.row.on_hand_qty} units) so it cannot be reserved or dispatched.`}
+        confirmLabel={`Confirm ${holdTarget?.result}`}
+        tone="danger"
+        busy={decide.isPending}
+        onCancel={() => setHoldTarget(null)}
+        onConfirm={() =>
+          holdTarget && decide.mutate({ inspection_id: holdTarget.row.id, result: holdTarget.result })
+        }
+      />
     </div>
   );
 }

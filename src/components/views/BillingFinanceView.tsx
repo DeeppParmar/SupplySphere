@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CreditCard, FileText } from "lucide-react";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { SectionHelp } from "@/components/SectionHelp";
 
 interface BillingPo {
   id: string;
@@ -124,7 +125,14 @@ export function BillingFinanceView() {
 
       {/* Supplier Payable & High-Value Approvals */}
       <div className="rounded-xl border border-neutral-900/[0.08] bg-white p-6">
-        <h2 className="text-base font-medium text-[#171717]">Supplier bills & executive PO approvals</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-base font-medium text-[#171717]">Supplier bills & executive PO approvals</h2>
+          <SectionHelp
+            title="Billing & executive approvals"
+            what="Approve high-value purchase orders (> $25k) and record supplier payment confirmations."
+            why="Separates purchasing from payment sign-off and maintains a bank-referenced audit trail."
+          />
+        </div>
         <p className="mt-0.5 text-sm text-[#525252]">
           Approve purchase orders above $25,000 and confirm supplier invoice payments with bank references
         </p>

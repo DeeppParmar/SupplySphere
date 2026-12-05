@@ -42,7 +42,7 @@ const DEMO_ACCOUNTS = [
   },
 ];
 
-export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
+export function LoginScreen({ onSuccess }: { onSuccess: (user: unknown) => void }) {
   const [email, setEmail] = useState("finance@supplysphere.io");
   const [password, setPassword] = useState("SupplySphere@2026");
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
         setError(json.error?.message || "Unable to sign in");
         return;
       }
-      onSuccess();
+      onSuccess(json.data.user);
     } catch {
       setError("Network error while signing in");
     } finally {
