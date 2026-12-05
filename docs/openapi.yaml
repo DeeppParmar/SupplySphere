@@ -1,0 +1,119 @@
+openapi: 3.0.3
+info:
+  title: SupplySphere Manufacturing Operations API
+  version: 1.0.0
+  description: Procurement, Warehouse, Production Planning, Quality, Billing & MRP APIs.
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/health:
+    get:
+      summary: Liveness and database readiness check
+      responses:
+        "200":
+          description: Healthy
+  /api/auth/login:
+    post:
+      summary: Sign in and receive HTTP-only session cookie + Bearer token
+      responses:
+        "200":
+          description: Authenticated
+        "401":
+          description: Invalid credentials
+  /api/suppliers:
+    get:
+      summary: List suppliers (scoped for external supplier role)
+      responses:
+        "200":
+          description: Supplier list
+    post:
+      summary: Onboard a new supplier
+      responses:
+        "201":
+          description: Created
+  /api/purchase-orders:
+    get:
+      summary: List purchase orders
+      responses:
+        "200":
+          description: Purchase orders with lines
+    post:
+      summary: Create purchase order
+      responses:
+        "201":
+          description: Created
+  /api/purchase-orders/{id}:
+    patch:
+      summary: Approve (limit enforced), acknowledge, submit invoice, or mark paid
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated
+        "403":
+          description: Role or approval limit exceeded
+  /api/goods-receipts:
+    post:
+      summary: Post idempotent goods receipt with unit conversion and QC queueing
+      responses:
+        "201":
+          description: Receipt posted
+  /api/inventory:
+    get:
+      summary: List batches, bins, items, and stock ledger
+      responses:
+        "200":
+          description: Inventory state
+    post:
+      summary: Auditable stock adjustment
+      responses:
+        "200":
+          description: Adjusted
+  /api/work-orders/{id}:
+    patch:
+      summary: Reserve materials atomically, start run, or record production output
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated
+        "409":
+          description: Insufficient stock or invalid state
+  /api/quality:
+    patch:
+      summary: Pass, hold, or fail batch quality inspection
+      responses:
+        "200":
+          description: Updated
+  /api/dispatches/{id}:
+    patch:
+      summary: Assign truck/driver, dispatch, deliver, or issue customer invoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated
+  /api/py/mrp/plan:
+    post:
+      summary: FastAPI MRP explosion, shortage & capacity planner
+      responses:
+        "200":
+          description: MRP plan
+  /api/py/analytics/operations:
+    post:
+      summary: FastAPI supplier scoring, inventory aging & yield analytics
+      responses:
+        "200":
+          description: Operations analytics

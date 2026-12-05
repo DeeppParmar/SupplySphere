@@ -1,0 +1,53 @@
+{
+  "info": {
+    "name": "SupplySphere Manufacturing API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "Auth - Login (Finance)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"finance@supplysphere.io\",\"password\":\"SupplySphere@2026\"}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Purchase Orders - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/purchase-orders" }
+    },
+    {
+      "name": "Dispatches - Assign Truck",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"assign_transport\",\"carrier\":\"BlueDart Freight\",\"truck_id\":\"TRK-MH14-8821\",\"driver_name\":\"Suresh Pawar\"}"
+        },
+        "url": "{{baseUrl}}/api/dispatches/eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01"
+      }
+    },
+    {
+      "name": "MRP Plan (FastAPI)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bom_id\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01\",\"target_qty\":100,\"daily_capacity_units\":20,\"horizon_days\":14}"
+        },
+        "url": "{{baseUrl}}/api/mrp-proxy"
+      }
+    }
+  ],
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }]
+}

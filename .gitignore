@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env
+.env.local
+.vercel/
+__pycache__/
+*.pyc
+.pytest_cache/
+playwright-report/
+test-results/
+evidence/
+*.webm
+*.mp4
+*.pdf

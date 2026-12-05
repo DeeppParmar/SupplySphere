@@ -1,0 +1,7 @@
+# Domain Ownership (Assessment 10)
+/supabase/migrations/          @supplysphere-db-owners
+/src/app/api/inventory/        @supplysphere-inventory-owners
+/src/app/api/purchase-orders/  @supplysphere-procurement-owners
+/src/app/api/work-orders/      @supplysphere-production-owners
+/api/py/                       @supplysphere-mrp-owners
+/.github/workflows/            @supplysphere-devops-owners

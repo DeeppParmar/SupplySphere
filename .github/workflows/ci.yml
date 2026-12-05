@@ -1,0 +1,44 @@
+name: SupplySphere CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  web-and-api-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  python-mrp-analytics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r api/py/requirements.txt
+      - run: pytest services/analytics-py/tests -v
+
+  schema-and-security-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify no committed secrets
+        run: |
+          if grep -rnE "(SUPABASE_SERVICE_ROLE_KEY|postgres://[^$])" src/ api/ supabase/; then
+            echo "Potential hardcoded secret detected"
+            exit 1
+          fi
+      - name: Verify RLS enabled in migrations
+        run: grep -q "ENABLE ROW LEVEL SECURITY" supabase/migrations/003_rpcs_and_rls.sql
